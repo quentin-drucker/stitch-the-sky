@@ -15,7 +15,9 @@ A gravity sandbox on a velvet cloth. Planets are yarn, suns are pompoms, and eve
 - **Right-drag** (or two fingers) to look around, scroll or pinch to zoom.
 - Overfeed a sun and see what happens to the cloth.
 
-Keyboard: `1` to `8` pick a tool, `Space` pauses, arrows turn the view, `+` and `-` zoom, `Esc` cancels. Pressing a selected tool again drops one into orbit.
+If every ball flies off, the cloth starts over by itself. **Reset** does the same whenever you like, and can be undone.
+
+Keyboard: `1` to `8` pick a tool, `Space` pauses, `R` resets, arrows turn the view, `+` and `-` zoom, `Esc` cancels. Pressing a selected tool again drops one into orbit.
 
 ## How it works
 

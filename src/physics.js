@@ -14,7 +14,8 @@ export const MAX_RIPPLES = 10;
 export const MAX_BEADS = 2400;
 export const COLLAPSE = 4500; // a sun heavier than this tears the cloth and becomes an eyelet
 const EPS2 = 0.09;
-const REACH = 130; // anything farther than this from the middle of things has left
+const REACH = 130; // anything farther than this from center stage is removed
+export const STAGE = 62; // a ball farther than this has left the stage
 
 export class World {
   constructor() {
@@ -23,7 +24,7 @@ export class World {
     this.events = [];
     this.time = 0;
     this.nextId = 1;
-    this.cx = 0; this.cz = 0;
+    this.cx = 0; this.cz = 0; // center stage: what the camera looks at
     // beads: weightless specks that feel gravity but do not cause it
     this.bead = new Float32Array(MAX_BEADS * 4); // x, z, vx, vz
     this.hop = new Float32Array(MAX_BEADS * 2); // height above the cloth, upward speed
@@ -115,6 +116,23 @@ export class World {
     const share = m / (h.m + m), rx = -dz * v, rz = dx * v, hx = h.vx, hz = h.vz;
     if (body && !h.held) { h.vx -= rx * share; h.vz -= rz * share; }
     return [hx + rx * (1 - share), hz + rz * (1 - share)];
+  }
+
+  // Center stage drifts along with a slow system, but not fast enough to chase a runaway.
+  follow(dt, sim) {
+    let m = 0, x = 0, z = 0;
+    for (const b of this.bodies) if (b.m > 0 && !b.held && this.onStage(b)) { m += b.m; x += b.x * b.m; z += b.z * b.m; }
+    if (!m) return;
+    const dx = x / m - this.cx, dz = z / m - this.cz, k = Math.min(1 - Math.exp(-0.9 * dt), 4 * sim / (Math.hypot(dx, dz) || 1));
+    this.cx += dx * k; this.cz += dz * k;
+  }
+
+  onStage(b) { return Math.hypot(b.x - this.cx, b.z - this.cz) < STAGE; }
+
+  // True once every ball has flown off. Cotton does not count: it never moves by itself.
+  strayed() {
+    const balls = this.bodies.filter((b) => b.m > 0);
+    return balls.length > 0 && !balls.some((b) => b.held || this.onStage(b));
   }
 
   step(dt) {
@@ -234,9 +252,10 @@ export class World {
     return path;
   }
 
-  save() { return { bodies: this.bodies.map((b) => ({ ...b, thread: [...b.thread], held: false })), bead: this.bead.slice(), alive: this.alive.slice() }; }
+  save() { return { cx: this.cx, cz: this.cz, bodies: this.bodies.map((b) => ({ ...b, thread: [...b.thread], held: false })), bead: this.bead.slice(), alive: this.alive.slice() }; }
 
   load(s) {
+    this.cx = s.cx; this.cz = s.cz;
     this.bodies = s.bodies.map((b) => ({ ...b, thread: [...b.thread], id: this.nextId++ }));
     this.bead.set(s.bead); this.alive.set(s.alive); this.hop.fill(0);
   }

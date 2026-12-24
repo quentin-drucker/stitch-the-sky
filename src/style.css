@@ -25,7 +25,7 @@ nav { display: flex; gap: 8px; order: 3; }
 nav button { width: 74px; padding: calc(12px + env(safe-area-inset-top)) 0 20px; font-size: 14px; line-height: 1.1; color: var(--wine); display: grid; justify-items: center; gap: 4px;
   background: repeating-linear-gradient(90deg, #0000 0 3px, #7a1c2a17 3px 4px), var(--c, var(--ribbon));
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 11px), 0 100%); transform-origin: top; transition: padding-top .28s cubic-bezier(.3, 1.9, .5, 1); }
-nav button:nth-child(2) { --c: var(--thread); } nav button:nth-child(3) { --c: var(--teal); } nav button:nth-child(4) { --c: var(--brass); }
+#reset { --c: var(--brass); } #pause { --c: var(--thread); } #sound { --c: var(--teal); } #shake { --c: #e9a6d8; }
 nav button:hover, nav button[aria-expanded=true] { padding-top: calc(20px + env(safe-area-inset-top)); }
 nav button:active { padding-top: calc(26px + env(safe-area-inset-top)); transition-duration: .06s; }
 nav button:focus-visible { outline-offset: -5px; outline-color: var(--wine); }
@@ -89,5 +89,6 @@ body.away footer .away { display: grid; }
   .tape { order: 3; width: 100%; margin-top: 4px; justify-content: flex-end; } .tape input { width: 150px; }
   #card { right: 12px; top: 92px; } #hint { font-size: 17px; bottom: calc(146px + env(safe-area-inset-bottom)); } #toast { top: auto; bottom: 190px; left: 0; right: 0; justify-content: center; }
 }
+@media (max-width: 480px) { header { padding-left: 14px; padding-right: 8px; gap: 0 4px; } h1 { font-size: 22px; } nav { gap: 2px; } nav button { width: 52px; } }
 @media (max-height: 520px) { #tray img { width: 58px; height: 58px; } #hint { bottom: 116px; } footer::before { inset-block-start: 38px; } footer::after { top: 34px; opacity: 0; } footer { padding-bottom: 6px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

@@ -83,3 +83,16 @@ for (const p of PATTERNS) test(`pattern "${p.name}" keeps every body for three m
   run(w, 180);
   assert.equal(w.bodies.length, n, w.events.filter((e) => e.type !== 'lap').map((e) => `${e.type}: ${e.body?.kind} + ${e.other?.kind}`).join());
 });
+
+test('a runaway leaves the stage, a slow drifter takes the stage with it', () => {
+  const after = (vx, s) => { const w = new World(); w.add('sun', 0, 0, { vx }); w.add('cotton', 0, 40); for (let t = 0; t < s; t += 1 / 60) { w.step(1 / 60); w.follow(1 / 60, 1 / 60); } return w; };
+  assert.equal(after(25, 2).strayed(), false);
+  assert.equal(after(25, 5).strayed(), true);
+  assert.equal(after(3, 60).strayed(), false);
+  assert.equal(new World().strayed(), false);
+});
+test('a system with its sun on stage never counts as strayed', () => {
+  const w = new World(); w.add('sun', 0, 0); const p = w.add('pin', 90, 0);
+  assert.equal(w.strayed(), false);
+  w.bodies = [p]; assert.equal(w.strayed(), true); p.held = true; assert.equal(w.strayed(), false);
+});

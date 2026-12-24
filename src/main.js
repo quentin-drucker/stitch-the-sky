@@ -64,7 +64,8 @@ chalk.geometry.instanceCount = 0;
 let tool = 'yarn', speed = 1, paused = false, flow = 1, freeze = 0, trauma = 0, flash = 0, nextThread = 5;
 let hand = null; // what the pointer is doing: place, grab, beads or look
 const touches = new Map(), pointer = { x: 0, y: 0 };
-const cam = { yaw: 0.55, pitch: 0.80, dist: 58, x: 0, z: 0, yawTo: 0.55, pitchTo: 0.80, distTo: 58, fit: 1 };
+const HOME = { yaw: 0.55, pitch: 0.80, dist: 58 };
+const cam = { ...HOME, x: 0, z: 0, yawTo: HOME.yaw, pitchTo: HOME.pitch, distTo: HOME.dist, fit: 1 };
 if (!calm) { cam.yaw = -0.5; cam.pitch = 0.42; cam.dist = 24; }
 const views = new Map(), leaving = [];
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), quat = new THREE.Quaternion(), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -78,7 +79,7 @@ function pick(x, y) {
   ray.setFromCamera(ndc, camera);
   const { origin: o, direction: d } = ray.ray, down = Math.min(d.y, -0.08); let t = -o.y / down;
   for (let i = 0; i < 6; i++) t += (clamp(world.height(o.x + d.x * t, o.z + d.z * t), -9, 4) - (o.y + down * t)) / down * 0.6;
-  const px = o.x + d.x * t - cam.x, pz = o.z + d.z * t - cam.z, k = Math.min(1, 80 / Math.hypot(px, pz));
+  const px = o.x + d.x * t - cam.x, pz = o.z + d.z * t - cam.z, k = Math.min(1, 55 / Math.hypot(px, pz)); // inside the stage
   return { x: cam.x + px * k, z: cam.z + pz * k };
 }
 function bodyAt(x, y, touch) {
@@ -358,7 +359,7 @@ $('#tray').addEventListener('click', (e) => {
 let undo = null, toastTimer;
 function toast(text) { const t = $('#toast'); t.firstElementChild.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 9000); }
 function shakeOut() {
-  end(true);
+  end(true); gone = 0;
   undo = world.save();
   for (const b of world.bodies) {
     const v = views.get(b.id); if (!v) continue;
@@ -369,11 +370,29 @@ function shakeOut() {
   world.alive.fill(0); sSpot.array.fill(-1e4); sSpot.clearUpdateRanges(); sSpot.needsUpdate = true;
   world.ripple(cam.x, cam.z, 4); world.ripple(cam.x + 6, cam.z - 5, -3);
 }
-function lay(pattern) {
-  if (world.bodies.length) { shakeOut(); toast('Laid out a new pattern.'); }
-  cam.x = cam.z = world.cx = world.cz = 0;
+let current = PATTERNS[0], gone = 0; // gone: seconds since the last ball left the stage
+function lay(pattern, text = 'Laid out a new pattern.') {
+  if (world.bodies.length) { shakeOut(); toast(text); }
+  current = pattern; gone = 0;
+  world.cx = world.cz = 0;
   pattern.make(world);
   world.bodies.forEach((b, i) => { b.wait = 0.25 + i * 0.16; });
+}
+function reset() {
+  sfx.wake(); hideCard(); end(true);
+  Object.assign(cam, { yawTo: HOME.yaw, pitchTo: HOME.pitch, distTo: HOME.dist });
+  lay(current, 'Started over.'); sfx.shake();
+}
+$('#reset').onclick = reset;
+// Every ball flew off: say so, then lay the same pattern again.
+function watchStage(dt) {
+  if (gone ? world.bodies.some((b) => b.m > 0 && (b.held || world.onStage(b))) : !world.strayed()) { if (gone) { gone = 0; coach(); } return; }
+  if (!gone) say('Everything flew off the cloth. Starting over.', false);
+  gone += dt;
+  if (gone < 1.8 || hand) return;
+  world.bodies = world.bodies.filter((b) => { if (b.m > 0) { const v = views.get(b.id); if (v) drop(v); views.delete(b.id); } return b.m < 0; });
+  $('#toast').hidden = true; // only offer "Put it back" if there is cotton to put back
+  lay(current, 'Started over.'); sfx.shake(); coach();
 }
 $('#toast button').onclick = () => {
   if (!undo) return;
@@ -409,6 +428,7 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ' && free) { e.preventDefault(); $('#pause').click(); }
   const arrow = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, 24], ArrowDown: [0, -24] }[e.key];
   if (arrow && e.target.type !== 'range') { e.preventDefault(); turn(...arrow); }
+  if (e.key === 'r' || e.key === 'R') reset();
   if (e.key === '+' || e.key === '=') zoom(0.88); if (e.key === '-') zoom(1.14);
 });
 document.addEventListener('visibilitychange', () => sfx.sleep(document.hidden));
@@ -442,11 +462,9 @@ function uniforms() {
   spot.needsUpdate = true;
 }
 
-function moveCamera(dt, clock) {
+function moveCamera(dt, sim, clock) {
   // keep the middle of the weight in view, but never while you are aiming
-  let m = 0, x = 0, z = 0; for (const b of world.bodies) if (b.m > 0 && !b.held) { m += b.m; x += b.x * b.m; z += b.z * b.m; }
-  if (m) { world.cx = x / m; world.cz = z / m; }
-  if (!hand && m) { cam.x += (world.cx - cam.x) * ease(0.9, dt); cam.z += (world.cz - cam.z) * ease(0.9, dt); }
+  if (!hand) { world.follow(dt, sim); cam.x += (world.cx - cam.x) * ease(3, dt); cam.z += (world.cz - cam.z) * ease(3, dt); }
   const k = clock < 5 && !hand ? ease(0.9 + clock * 0.4, dt) : ease(9, dt);
   cam.yaw += (cam.yawTo - cam.yaw) * k; cam.pitch += (cam.pitchTo - cam.pitch) * k; cam.dist += (cam.distTo * cam.fit - cam.dist) * k;
   trauma = Math.max(0, trauma - dt * 1.3); const s = calm ? 0 : trauma * trauma, r = cam.dist * Math.cos(cam.pitch);
@@ -473,7 +491,8 @@ function tick(dt) {
   react();
   for (const b of world.bodies) { let v = views.get(b.id); if (v && v.kind !== b.kind) { drop(v); v = null; } moveView(b, v || view(b), dt, sim); }
   moveLeaving(dt);
-  moveCamera(dt, clock);
+  moveCamera(dt, sim, clock);
+  if (sim || gone) watchStage(dt);
   uniforms();
   shared.uTime.value = world.time; shared.uClock.value = lint.material.uniforms.uClock.value = clock;
   flash = Math.max(0, flash - dt * 1.6);
