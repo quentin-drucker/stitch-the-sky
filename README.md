@@ -2,7 +2,7 @@
 
 **[Play with it](https://quentin-drucker.github.io/stitch-the-sky/)** or **[watch the trailer with sound](https://quentin-drucker.github.io/stitch-the-sky/trailer.mp4)** (48 seconds)
 
-[![Trailer preview: a small solar system, a planet flung around a sun, a collision, beads streaming past cotton, a collapsing sun and a ring of beads](docs/trailer.webp)](https://quentin-drucker.github.io/stitch-the-sky/trailer.mp4)
+<a href="https://quentin-drucker.github.io/stitch-the-sky/trailer.mp4"><img src="docs/trailer.webp" alt="Trailer preview: a small solar system, a planet flung around a sun, a collision, beads streaming past cotton, a collapsing sun and a ring of beads" width="100%"></a>
 
 A gravity sandbox on a velvet cloth. Suns are pompoms, planets are balls of yarn, and everything with weight dents the fabric. Orbits stitch themselves in colored thread as they go, and each lap plucks a note on a music box. It is a toy: there is nothing to win, and it runs in your browser.
 

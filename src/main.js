@@ -43,13 +43,13 @@ chalk.geometry.instanceCount = 0;
   renderer.setPixelRatio(1); renderer.setSize(224, 224, false); renderer.setClearColor(0, 0);
   shared.uDirect.value = 1; shared.uClock.value = 1;
   const tray = $('#tray');
-  const pose = { sun: [0, 0, 0, 7.2], yarn: [0.3, 0.5, 0, 6.6], ruffle: [0.12, 0, 0, 10.2], button: [-0.45, 0.45, 0.2, 5.8], pin: [0, 0, 0, 12.5], cotton: [0, 0, 0, 6.6], eyelet: [0.25, 0, 0, 7.8], beads: [0, 0, 0, 7.4] };
+  const pose = { sun: [0, 0, 0, 7.2], yarn: [0.3, 0.5, 0, 6.6], ruffle: [0.12, 0, 0, 10.2], button: [-0.45, 0.45, 0.2, 5.8], pin: [0, 0, 0, 14], cotton: [0, 0, 0, 6.6], eyelet: [0.25, 0, 0, 7.8], beads: [0, 0, 0, 8.8] };
   for (const [kind, name, , thread] of TOOLS) {
     const root = kind === 'beads' ? beadPile() : build(kind, [thread, thread, thread]).root, [x, y, z, far] = pose[kind];
     root.rotation.set(x, y, z);
-    if (kind === 'pin') { root.rotation.z = -2.45; root.position.set(-1.7, -1.3, 0); }
+    if (kind === 'pin') { root.rotation.z = -2.45; root.position.set(-1.45, -1.2, 0); }
     if (kind === 'eyelet') { root.children[1].position.y = -0.12; root.children[2].visible = false; }
-    if (kind === 'beads') root.position.y = -0.3;
+    if (kind === 'beads') root.position.y = -0.1;
     s.add(root); cam.position.set(0, far * 0.34, far * 0.94); cam.lookAt(0, 0, 0);
     renderer.render(s, cam);
     const b = document.createElement('button'), img = new Image(), label = document.createElement('span');
